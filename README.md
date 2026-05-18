@@ -1,1 +1,371 @@
-# House-price-
+# House Price Prediction
+
+A machine learning project that predicts house prices from property features using **linear regression**. It includes data preprocessing, model training, command-line prediction, a **Streamlit** web app, and a Jupyter notebook for exploratory data analysis.
+
+Prices are predicted in **Indian Rupees (₹)** based on area, room counts, amenities, and furnishing status.
+
+---
+
+## Table of contents
+
+- [Overview](#overview)
+- [What this project does](#what-this-project-does)
+- [Tech stack](#tech-stack)
+- [How it works](#how-it-works)
+- [Dataset](#dataset)
+- [Project structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Usage](#usage)
+  - [1. Train the model](#1-train-the-model)
+  - [2. Predict from the command line](#2-predict-from-the-command-line)
+  - [3. Run the web app](#3-run-the-web-app)
+  - [4. Explore data in Jupyter](#4-explore-data-in-jupyter)
+- [Input features](#input-features)
+- [Model evaluation](#model-evaluation)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+---
+
+## Overview
+
+Real estate prices depend on many factors: size, number of rooms, location perks (main road, preferred area), and extras like air conditioning or a basement. This project learns those relationships from historical housing data and estimates the price for new properties.
+
+The core model is **scikit-learn `LinearRegression`** wrapped in a **Pipeline** that handles scaling numeric features and one-hot encoding categorical ones, so training and prediction stay consistent.
+
+---
+
+## What this project does
+
+| Component | Purpose |
+|-----------|---------|
+| `data/housing.csv` | Training data (545 houses) |
+| `src/preprocessing.py` | Load data, define features, build ML pipeline |
+| `src/train_model.py` | Train model, evaluate, save artifacts |
+| `src/predict.py` | Load saved model and predict a single price |
+| `app.py` | Interactive Streamlit UI for predictions |
+| `notebooks/analysis.ipynb` | EDA, plots, and correlation analysis |
+| `models/model.pkl` | Trained pipeline (created after training) |
+| `models/metrics.json` | R², MAE, RMSE on the test set |
+
+---
+
+## Tech stack
+
+- **Python 3.10+** (3.11 or 3.12 recommended)
+- **pandas** — data loading and manipulation
+- **NumPy** — numerical operations
+- **scikit-learn** — preprocessing, linear regression, metrics
+- **joblib** — save/load the trained model
+- **Streamlit** — web interface
+- **matplotlib / seaborn** — visualizations in the notebook
+- **Jupyter** — interactive analysis
+
+---
+
+## How it works
+
+### End-to-end flow
+
+```
+housing.csv  →  preprocessing  →  train/test split  →  Pipeline.fit()
+                                                          ↓
+                                              models/model.pkl
+                                              models/metrics.json
+                                                          ↓
+                                    predict.py / app.py  →  predicted price (₹)
+```
+
+### Preprocessing pipeline
+
+1. **Numeric features** (`area`, `bedrooms`, `bathrooms`, `stories`, `parking`) are standardized with `StandardScaler` so they contribute fairly to the linear model.
+2. **Categorical features** (`mainroad`, `guestroom`, `basement`, etc.) are converted with `OneHotEncoder` into binary columns (e.g. `mainroad_yes`, `mainroad_no`).
+3. **Linear regression** learns weights for all transformed features to minimize prediction error on the training set.
+
+### Train/test split
+
+- **80%** of rows → training (436 samples)
+- **20%** → testing (109 samples)
+- Random seed `42` for reproducibility
+
+The full pipeline (preprocessor + regressor) is saved as one object in `models/model.pkl`, so inference applies the same scaling and encoding as training.
+
+---
+
+## Dataset
+
+**File:** `data/housing.csv`
+
+| Property | Value |
+|----------|--------|
+| Rows | 545 |
+| Target | `price` (house price in ₹) |
+| Features | 12 input columns (see [Input features](#input-features)) |
+
+**Sample row:**
+
+| price | area | bedrooms | bathrooms | stories | mainroad | … | furnishingstatus |
+|-------|------|----------|-----------|---------|----------|---|------------------|
+| 13,300,000 | 7420 | 4 | 2 | 3 | yes | … | furnished |
+
+Categorical columns use lowercase `yes` / `no`. Furnishing is one of: `furnished`, `semi-furnished`, `unfurnished`.
+
+---
+
+## Project structure
+
+```
+house-price-prediction/
+├── app.py                 # Streamlit web app (main UI)
+├── requirements.txt       # Python dependencies
+├── README.md              # This file
+│
+├── data/
+│   └── housing.csv        # Raw dataset
+│
+├── src/
+│   ├── preprocessing.py   # Feature lists, load_data(), build_pipeline(), split_data()
+│   ├── train_model.py     # Training script; writes model.pkl and metrics.json
+│   └── predict.py         # load_model(), predict_price(); CLI sample prediction
+│
+├── models/
+│   ├── model.pkl          # Saved pipeline (generated by train_model.py)
+│   └── metrics.json       # Test-set metrics (generated by train_model.py)
+│
+└── notebooks/
+    └── analysis.ipynb     # EDA: distributions, scatter plots, correlation heatmap
+```
+
+### File details
+
+- **`preprocessing.py`** — Single source of truth for feature names and the sklearn `Pipeline` (ColumnTransformer + LinearRegression).
+- **`train_model.py`** — Fits the pipeline, computes R² / MAE / RMSE on the test set, prints results, and persists artifacts under `models/`.
+- **`predict.py`** — Accepts a dictionary of feature values, builds a one-row DataFrame, runs `model.predict()`, returns a float price.
+- **`app.py`** — Form with all 12 inputs; on submit, calls `predict_price()` and shows the result. Includes an expander to view `metrics.json`.
+
+---
+
+## Prerequisites
+
+- Python 3.10 or newer installed and available as `python` in your terminal
+- `pip` for installing packages
+- (Optional) Git, if you clone the repository
+
+Check your version:
+
+```powershell
+python --version
+```
+
+---
+
+## Installation
+
+Open a terminal in the project folder:
+
+```powershell
+cd "C:\Users\Dell\Desktop\linner regression\house-price-prediction"
+```
+
+### Option A — Virtual environment (recommended)
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+If PowerShell blocks script execution:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+Then activate the venv again.
+
+### Option B — Install globally / user site
+
+```powershell
+pip install -r requirements.txt
+```
+
+### Dependencies installed
+
+| Package | Role |
+|---------|------|
+| pandas, numpy | Data handling |
+| scikit-learn | ML pipeline and metrics |
+| joblib | Model persistence |
+| streamlit | Web app |
+| matplotlib, seaborn | Notebook plots |
+| jupyter | Notebook runtime |
+
+---
+
+## Usage
+
+Run all commands from the **project root** (the folder that contains `app.py` and `data/`).
+
+### 1. Train the model
+
+**Required before predictions** if `models/model.pkl` does not exist.
+
+```powershell
+python src\train_model.py
+```
+
+**Expected output (example):**
+
+```
+Model saved to ...\models\model.pkl
+Metrics: {'r2': 0.6529, 'mae': 970043.4, 'rmse': 1324506.96, ...}
+```
+
+This creates:
+
+- `models/model.pkl` — full sklearn pipeline
+- `models/metrics.json` — evaluation on the held-out test set
+
+### 2. Predict from the command line
+
+```powershell
+python src\predict.py
+```
+
+Uses a built-in sample house (6000 sq ft, 3 bedrooms, AC, etc.) and prints:
+
+```
+Predicted price: 12,345,678
+```
+
+To predict custom values, import `predict_price` in your own script:
+
+```python
+from predict import predict_price
+
+price = predict_price({
+    "area": 8000,
+    "bedrooms": 4,
+    "bathrooms": 2,
+    "stories": 2,
+    "parking": 2,
+    "mainroad": "yes",
+    "guestroom": "no",
+    "basement": "yes",
+    "hotwaterheating": "no",
+    "airconditioning": "yes",
+    "prefarea": "yes",
+    "furnishingstatus": "furnished",
+})
+print(price)
+```
+
+(Run from `src/` or add `src` to `PYTHONPATH` as `app.py` does.)
+
+### 3. Run the web app
+
+**Do not use** `python app.py` — Streamlit needs its own server.
+
+**Recommended (works even if `streamlit` is not on PATH):**
+
+```powershell
+python -m streamlit run app.py
+```
+
+Alternative, if `streamlit` is on your PATH:
+
+```powershell
+streamlit run app.py
+```
+
+The terminal shows a local URL, usually **http://localhost:8501**. Open it in your browser, fill in the form, and click **Predict price**.
+
+The app also shows **Model metrics** from `metrics.json` in an expander at the bottom.
+
+**Stop the server:** press `Ctrl+C` in the terminal.
+
+### 4. Explore data in Jupyter
+
+```powershell
+jupyter notebook notebooks\analysis.ipynb
+```
+
+The notebook includes:
+
+- Dataset overview (`head`, `info`, `describe`)
+- Price distribution and area vs. price scatter plot
+- Correlation heatmap for numeric columns
+- Quick fit of the same pipeline for experimentation
+
+---
+
+## Input features
+
+All 12 features are required for each prediction. Values must match the training data format.
+
+| Column | Type | Description | Example values |
+|--------|------|-------------|----------------|
+| `area` | Numeric | Built-up area (sq ft) | 6000 |
+| `bedrooms` | Numeric | Number of bedrooms | 3 |
+| `bathrooms` | Numeric | Number of bathrooms | 2 |
+| `stories` | Numeric | Number of floors/stories | 2 |
+| `parking` | Numeric | Parking spaces | 0–3 |
+| `mainroad` | Categorical | Access to main road | `yes`, `no` |
+| `guestroom` | Categorical | Guest room present | `yes`, `no` |
+| `basement` | Categorical | Basement present | `yes`, `no` |
+| `hotwaterheating` | Categorical | Hot water heating | `yes`, `no` |
+| `airconditioning` | Categorical | Air conditioning | `yes`, `no` |
+| `prefarea` | Categorical | Preferred area | `yes`, `no` |
+| `furnishingstatus` | Categorical | Furnishing level | `furnished`, `semi-furnished`, `unfurnished` |
+
+**Target (training only):** `price` — actual sale price in ₹.
+
+---
+
+## Model evaluation
+
+After training, see `models/metrics.json`:
+
+| Metric | Meaning | Example (current model) |
+|--------|---------|-------------------------|
+| **r2** | R² score — share of price variance explained (1.0 = perfect) | ~0.65 |
+| **mae** | Mean Absolute Error — average prediction error in ₹ | ~970,000 |
+| **rmse** | Root Mean Squared Error — penalizes large errors more | ~1,324,507 |
+| **train_samples** | Training set size | 436 |
+| **test_samples** | Test set size | 109 |
+
+Linear regression is a **baseline** model: it is fast and interpretable but may underfit complex patterns. For higher accuracy you could try Ridge/Lasso, random forests, or gradient boosting in future work.
+
+---
+
+## Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| `'streamlit' is not recognized` | Use `python -m streamlit run app.py` instead of `streamlit run app.py` |
+| Warnings when running `python app.py` | Streamlit apps must be started with `python -m streamlit run app.py`, not plain `python` |
+| **Model not found** in the web app | Run `python src\train_model.py` first |
+| `python` not found | Install Python from [python.org](https://www.python.org/) and enable **Add to PATH** |
+| `ModuleNotFoundError` (pandas, sklearn, etc.) | Activate venv and run `pip install -r requirements.txt` |
+| Predictions seem wrong | Check feature values match allowed categories (`yes`/`no`, furnishing spelling) |
+| Port 8501 already in use | Stop the other Streamlit process or run `python -m streamlit run app.py --server.port 8502` |
+
+---
+
+## Quick start (copy-paste)
+
+```powershell
+cd "C:\Users\Dell\Desktop\linner regression\house-price-prediction"
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python src\train_model.py
+python -m streamlit run app.py
+```
+
+---
+
+## License
+
+This project is for educational use. The housing dataset is included for learning linear regression and building a small end-to-end ML application.
